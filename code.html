@@ -2,11 +2,12 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Código de un solo uso - La Web Inútil</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background: #121212; color: #e0e0e0; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
-        .card { background: #1e1e1e; padding: 40px; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.7); width: 360px; text-align: center; border: 1px solid #333; }
+        body { background: #121212; color: #e0e0e0; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .card { background: #1e1e1e; padding: 40px; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.7); width: 360px; max-width: 100%; text-align: center; border: 1px solid #333; }
         h2 { color: #4CAF50; margin-bottom: 10px; font-size: 22px; }
         p { font-size: 13px; color: #aaa; margin-bottom: 20px; }
         .input-group { margin-bottom: 15px; text-align: left; }
@@ -17,56 +18,67 @@
         button:hover { background: #45a049; }
         .back { margin-top: 15px; font-size: 13px; }
         .back a { color: #8ab4f8; text-decoration: none; }
-        .back a:hover { text-decoration: underline; }
+        #status { margin-top: 14px; font-size: 13px; }
+        .error { color: #ff6565; }
     </style>
 </head>
 <body>
     <div class="card">
         <h2>⚡ Configuración Owner</h2>
-        <p>Introduce el código de un solo uso (45567) para inicializar la cuenta principal.</p>
+        <p>Introduce el código de un solo uso para inicializar la cuenta principal.</p>
         <form id="ownerForm">
             <div class="input-group">
                 <label for="code">Código de acceso</label>
-                <input type="text" id="code" placeholder="Ej. 45567" required>
+                <input type="text" id="code" placeholder="Código de configuración" autocomplete="off" required>
             </div>
             <div class="input-group">
                 <label for="username">Usuario Owner</label>
-                <input type="text" id="username" placeholder="Nombre de administrador principal" required>
+                <input type="text" id="username" placeholder="Nombre de administrador principal" minlength="3" maxlength="24" required>
             </div>
             <div class="input-group">
                 <label for="password">Contraseña</label>
-                <input type="password" id="password" placeholder="••••••••" required>
+                <input type="password" id="password" placeholder="Mínimo 8 caracteres" minlength="8" maxlength="128" required>
             </div>
-            <button type="submit">Crear Cuenta Owner</button>
+            <button type="submit" id="submitButton">Crear Cuenta Owner</button>
         </form>
-        <div class="back">
-            <a href="/">Volver al Login principal</a>
-        </div>
+        <div id="status"></div>
+        <div class="back"><a href="/">Volver al Login principal</a></div>
     </div>
-
     <script>
-        document.getElementById('ownerForm').addEventListener('submit', async (e) => {
+        document.getElementById("ownerForm").addEventListener("submit", async (e) => {
             e.preventDefault();
-            const code = document.getElementById('code').value.trim();
-            const username = document.getElementById('username').value.trim();
-            const password = document.getElementById('password').value.trim();
+            const button = document.getElementById("submitButton");
+            const status = document.getElementById("status");
+            const code = document.getElementById("code").value.trim();
+            const username = document.getElementById("username").value.trim();
+            const password = document.getElementById("password").value;
+
+            button.disabled = true;
+            button.textContent = "Creando cuenta...";
+            status.textContent = "";
 
             try {
-                const res = await fetch('/api/register-owner', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                const res = await fetch("/api/register-owner", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ code, username, password })
                 });
-
                 const data = await res.json();
+
                 if (res.ok && data.success) {
-                    alert('¡Cuenta Owner creada correctamente! Ya puedes iniciar sesión.');
-                    window.location.href = '/';
+                    alert("¡Cuenta Owner creada correctamente! Ya puedes iniciar sesión.");
+                    window.location.href = "/";
                 } else {
-                    alert(data.message || 'Código inválido o ya utilizado previamente.');
+                    status.textContent = data.message || "No se pudo crear la cuenta Owner.";
+                    status.className = "error";
                 }
-            } catch (err) {
-                alert('Error de red al procesar el código.');
+            } catch (error) {
+                console.error(error);
+                status.textContent = "Error de red al procesar el código.";
+                status.className = "error";
+            } finally {
+                button.disabled = false;
+                button.textContent = "Crear Cuenta Owner";
             }
         });
     </script>
