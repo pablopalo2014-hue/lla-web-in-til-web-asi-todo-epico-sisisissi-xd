@@ -267,7 +267,7 @@ app.post("/api/market/item", authenticated, requireRoles("owner", "admin", "vend
     const item = { id: db.nextItemId++, name, desc, price, type, createdBy: req.user.username };
     db.market.push(item);
     saveDB();
-    res.status(201).json({ success: true, item });
+    res.status(201).json({ success: true, item }); 
 });
 
 // Administración: crear usuarios y asignar roles permitidos
