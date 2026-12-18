@@ -36,7 +36,7 @@
 <body>
     <header>
         <div class="header-title">
-            🏛️ La Web Inútil 
+            🏛️ La Web Inútil
             <span id="adminBadgeContainer"></span>
         </div>
         <div style="display: flex; align-items: center; gap: 15px;">
@@ -46,21 +46,20 @@
     </header>
 
     <nav id="navbar">
-        <button onclick="switchTab('chat')" class="active">💬 Chat</button>
-        <button onclick="switchTab('market')">🛒 Mercado</button>
-        <button onclick="switchTab('profiles')">👤 Perfiles</button>
-        <button onclick="switchTab('inventory')">🎒 Inventario</button>
-        <button onclick="switchTab('missions')">🎯 Misiones</button>
-        <button onclick="switchTab('events')">🎉 Eventos</button>
-        <button onclick="switchTab('ideas')">💡 Buzón Ideas</button>
-        <button id="nav-banquero" style="display:none;" onclick="switchTab('banquero')">💰 Banquero</button>
-        <button id="nav-vendedor" style="display:none;" onclick="switchTab('vendedor')">📦 Vendedor</button>
-        <button id="nav-admin" style="display:none;" onclick="switchTab('admin')">🛡️ Admin</button>
-        <button id="nav-owner" style="display:none;" onclick="switchTab('owner')">👑 Owner</button>
+        <button onclick="switchTab('chat', this)" class="active">💬 Chat</button>
+        <button onclick="switchTab('market', this)">🛒 Mercado</button>
+        <button onclick="switchTab('profiles', this)">👤 Perfiles</button>
+        <button onclick="switchTab('inventory', this)">🎒 Inventario</button>
+        <button onclick="switchTab('missions', this)">🎯 Misiones</button>
+        <button onclick="switchTab('events', this)">🎉 Eventos</button>
+        <button onclick="switchTab('ideas', this)">💡 Buzón Ideas</button>
+        <button id="nav-banquero" style="display:none;" onclick="switchTab('banquero', this)">💰 Banquero</button>
+        <button id="nav-vendedor" style="display:none;" onclick="switchTab('vendedor', this)">📦 Vendedor</button>
+        <button id="nav-admin" style="display:none;" onclick="switchTab('admin', this)">🛡️ Admin</button>
+        <button id="nav-owner" style="display:none;" onclick="switchTab('owner', this)">👑 Owner</button>
     </nav>
 
     <div class="main-container">
-        <!-- CHAT -->
         <div id="tab-chat" class="tab-content active">
             <h3>Chat Comunitario del Patio</h3>
             <p style="font-size: 13px; color: #888; margin-bottom: 15px;">Espacio privado y seguro libre de baneos externos.</p>
@@ -72,7 +71,6 @@
             </div>
         </div>
 
-        <!-- MERCADO -->
         <div id="tab-market" class="tab-content">
             <h3>Mercado & Tienda General</h3>
             <div class="card-grid" id="marketContent"></div>
@@ -88,7 +86,6 @@
             </div>
         </div>
 
-        <!-- PERFILES -->
         <div id="tab-profiles" class="tab-content" style="position: relative;">
             <div class="profile-key" id="greenKey" title="Llave Oculta" onclick="collectKey2()">🔑</div>
             <h3>Perfiles de la Comunidad</h3>
@@ -96,25 +93,21 @@
             <div id="profilesList"></div>
         </div>
 
-        <!-- INVENTARIO -->
         <div id="tab-inventory" class="tab-content">
             <h3>Tu Inventario Personal</h3>
             <div class="card-grid" id="inventoryList"></div>
         </div>
 
-        <!-- MISIONES -->
         <div id="tab-missions" class="tab-content">
             <h3>Misiones Activas</h3>
             <div id="missionsList"></div>
         </div>
 
-        <!-- EVENTOS -->
         <div id="tab-events" class="tab-content">
             <h3>Eventos Especiales en el Patio</h3>
             <div id="eventsContainer"><p style="color: #777;">No hay nada por ahora.</p></div>
         </div>
 
-        <!-- BUZÓN DE IDEAS -->
         <div id="tab-ideas" class="tab-content">
             <h3>💡 Buzón de Sugerencias de Juegos</h3>
             <textarea id="ideaInput" placeholder="Propón un nuevo juego o regla para el patio..."></textarea>
@@ -122,7 +115,6 @@
             <div id="ideasContainer" style="margin-top: 20px;"></div>
         </div>
 
-        <!-- BANQUERO -->
         <div id="tab-banquero" class="tab-content">
             <h3>💰 Panel de Gestión del Banquero</h3>
             <input type="text" id="bankUser" placeholder="Nombre de usuario destinatario">
@@ -130,7 +122,6 @@
             <button class="action-btn" onclick="modifyMoney()">Modificar Saldo</button>
         </div>
 
-        <!-- VENDEDOR -->
         <div id="tab-vendedor" class="tab-content">
             <h3>📦 Panel del Vendedor</h3>
             <input type="text" id="itemTitle" placeholder="Nombre del ítem">
@@ -144,7 +135,6 @@
             <button class="action-btn" onclick="createMarketItem()">Publicar en el Mercado</button>
         </div>
 
-        <!-- ADMIN -->
         <div id="tab-admin" class="tab-content">
             <h3>🛡️ Panel de Administración</h3>
             <div style="background: #252525; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
@@ -166,7 +156,6 @@
             </div>
         </div>
 
-        <!-- OWNER -->
         <div id="tab-owner" class="tab-content">
             <h3>👑 Panel de Owner</h3>
             <p>Control total absoluto de servidores y permisos especiales de la comunidad.</p>
@@ -174,243 +163,291 @@
     </div>
 
     <script>
-        let currentUser = JSON.parse(localStorage.getItem('currentUser'));
-        if (!currentUser) window.location.href = '/';
+        let currentUser = null;
+        const token = localStorage.getItem("authToken");
 
-        document.getElementById('coinsDisplay').innerHTML = `🪙 ${currentUser.coins || 0} Inútil Coins`;
-
-        if (currentUser.role === 'owner' || currentUser.role === 'admin') {
-            document.getElementById('adminBadgeContainer').innerHTML = `<span class="admin-badge" onclick="alert('Administrador de la web')">A</span>`;
+        function authFetch(url, options = {}) {
+            const headers = { ...(options.headers || {}), "Authorization": `Bearer ${token}` };
+            if (options.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+            return fetch(url, { ...options, headers });
         }
 
-        if (currentUser.role === 'owner') {
-            document.getElementById('nav-owner').style.display = 'block';
-            document.getElementById('nav-admin').style.display = 'block';
-            document.getElementById('nav-vendedor').style.display = 'block';
-            document.getElementById('nav-banquero').style.display = 'block';
-        } else if (currentUser.role === 'admin') {
-            document.getElementById('nav-admin').style.display = 'block';
-            document.getElementById('nav-vendedor').style.display = 'block';
-            document.getElementById('nav-banquero').style.display = 'block';
-        } else if (currentUser.role === 'banquero') {
-            document.getElementById('nav-banquero').style.display = 'block';
-        } else if (currentUser.role === 'vendedor') {
-            document.getElementById('nav-vendedor').style.display = 'block';
+        function escapeHTML(value) {
+            return String(value ?? "").replace(/[&<>"']/g, char => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            })[char]);
         }
 
-        function logout() {
-            localStorage.removeItem('currentUser');
-            window.location.href = '/';
+        async function initializeHome() {
+            if (!token) {
+                localStorage.removeItem("currentUser");
+                window.location.href = "/";
+                return;
+            }
+            try {
+                const res = await authFetch("/api/me");
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error("Sesión no válida");
+                currentUser = data.user;
+                localStorage.setItem("currentUser", JSON.stringify(currentUser));
+                updateUserInterface();
+                await loadState();
+            } catch (error) {
+                localStorage.removeItem("currentUser");
+                localStorage.removeItem("authToken");
+                window.location.href = "/";
+            }
         }
 
-        function switchTab(tabId) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-            document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
-            document.getElementById('tab-' + tabId).classList.add('active');
-            event.currentTarget.classList.add('active');
-            if (tabId === 'chat' || tabId === 'market' || tabId === 'profiles' || tabId === 'inventory') loadState();
+        function updateUserInterface() {
+            document.getElementById("coinsDisplay").textContent = `🪙 ${currentUser.coins || 0} Inútil Coins`;
+            const adminBadge = document.getElementById("adminBadgeContainer");
+            if (["owner", "admin"].includes(currentUser.role)) {
+                adminBadge.innerHTML = `<span class="admin-badge" title="Administrador">A</span>`;
+            }
+            const visible = {
+                owner: ["nav-owner", "nav-admin", "nav-vendedor", "nav-banquero"],
+                admin: ["nav-admin", "nav-vendedor", "nav-banquero"],
+                banquero: ["nav-banquero"],
+                vendedor: ["nav-vendedor"]
+            };
+            (visible[currentUser.role] || []).forEach(id => {
+                document.getElementById(id).style.display = "block";
+            });
+        }
+
+        async function logout() {
+            try { await authFetch("/api/logout", { method: "POST" }); } catch (_) {}
+            localStorage.removeItem("currentUser");
+            localStorage.removeItem("authToken");
+            window.location.href = "/";
+        }
+
+        function switchTab(tabId, button) {
+            document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+            document.querySelectorAll("#navbar button").forEach(el => el.classList.remove("active"));
+            const panel = document.getElementById("tab-" + tabId);
+            if (panel) panel.classList.add("active");
+            if (button) button.classList.add("active");
+            loadState();
+        }
+
+        async function apiError(res) {
+            let data = {};
+            try { data = await res.json(); } catch (_) {}
+            if (res.status === 401) {
+                localStorage.removeItem("currentUser");
+                localStorage.removeItem("authToken");
+                window.location.href = "/";
+            }
+            return data.message || "La operación no se pudo completar.";
         }
 
         async function loadState() {
-            const res = await fetch('/api/state');
-            const db = await res.json();
-            
-            // Chat
-            const chatBox = document.getElementById('chatMessages');
-            chatBox.innerHTML = db.chat.map(m => `<div class="chat-msg"><b>${m.username}</b> <span style="font-size:10px; color:#777;">[${m.time}]</span>: ${m.text}</div>`).join('') || '<p style="color:#777;">No hay mensajes todavía.</p>';
-            chatBox.scrollTop = chatBox.scrollHeight;
+            try {
+                const res = await authFetch("/api/state");
+                if (!res.ok) throw new Error(await apiError(res));
+                const db = await res.json();
 
-            // Emojis
-            const emojiBar = document.getElementById('emojiBar');
-            const allEmojis = [...db.emojis, ...db.adminEmojis];
-            emojiBar.innerHTML = allEmojis.map(e => `<button class="emoji-btn" onclick="insertEmoji('${e}')">${e}</button>`).join('');
+                const chatBox = document.getElementById("chatMessages");
+                chatBox.innerHTML = db.chat.map(m =>
+                    `<div class="chat-msg"><b>${escapeHTML(m.username)}</b> <span style="font-size:10px;color:#777;">[${escapeHTML(m.time)}]</span>: ${escapeHTML(m.text)}</div>`
+                ).join("") || '<p style="color:#777;">No hay mensajes todavía.</p>';
+                chatBox.scrollTop = chatBox.scrollHeight;
 
-            // Market
-            const marketDiv = document.getElementById('marketContent');
-            marketDiv.innerHTML = db.market.map(i => `
-                <div class="market-card">
-                    <div>
-                        <h4>${i.name}</h4>
-                        <p>${i.desc}</p>
+                const emojiBar = document.getElementById("emojiBar");
+                const allEmojis = [...db.emojis, ...db.adminEmojis];
+                emojiBar.innerHTML = allEmojis.map(e =>
+                    `<button class="emoji-btn" type="button" data-emoji="${escapeHTML(e)}">${escapeHTML(e)}</button>`
+                ).join("");
+                emojiBar.querySelectorAll("button").forEach(btn =>
+                    btn.addEventListener("click", () => insertEmoji(btn.dataset.emoji))
+                );
+
+                document.getElementById("marketContent").innerHTML = db.market.map(i => `
+                    <div class="market-card">
+                        <div><h4>${escapeHTML(i.name)}</h4><p>${escapeHTML(i.desc)}</p></div>
+                        <div>
+                            <div style="font-weight:bold;color:#ffcc00;margin-bottom:8px;">${i.price} 🪙</div>
+                            <button class="action-btn" style="width:100%;padding:6px;" onclick="buyItem(${Number(i.id)})">Comprar</button>
+                        </div>
                     </div>
-                    <div>
-                        <div style="font-weight:bold; color:#ffcc00; margin-bottom:8px;">${i.price} 🪙</div>
-                        <button class="action-btn" style="width:100%; padding:6px;" onclick="buyItem(${i.id})">Comprar</button>
+                `).join("") || "<p>Todavía no hay nada de nada.</p>";
+
+                document.getElementById("inventoryList").innerHTML = (currentUser.inventory || []).map(i => `
+                    <div class="market-card">
+                        <h4>${escapeHTML(i.name)}</h4><p>${escapeHTML(i.desc)}</p>
+                        <span style="font-size:11px;color:#4CAF50;">Adquirido</span>
                     </div>
-                </div>
-            `).join('') || '<p>Todavía no hay nada de nada.</p>';
+                `).join("") || '<p style="color:#777;">Inventario vacío.</p>';
 
-            // Inventory
-            const invDiv = document.getElementById('inventoryList');
-            invDiv.innerHTML = currentUser.inventory?.map(i => `
-                <div class="market-card">
-                    <h4>${i.name}</h4>
-                    <p>${i.desc}</p>
-                    <span style="font-size:11px; color:#4CAF50;">Adquirido</span>
-                </div>
-            `).join('') || '<p style="color:#777;">Inventario vacío.</p>';
-
-            // Missions
-            document.getElementById('missionsList').innerHTML = db.missions.map(m => `
-                <div style="background:#252525; padding:12px; border-radius:6px; margin-bottom:8px; border-left:3px solid #4CAF50;">
-                    <b>🎯 ${m.text}</b> <span style="color:#ffcc00; float:right;">+${m.reward} 🪙</span>
-                </div>
-            `).join('');
-
-            // Events
-            if (db.events.length > 0) {
-                document.getElementById('eventsContainer').innerHTML = db.events.map(ev => `
-                    <div style="background:#252525; padding:15px; border-radius:8px; border-left:3px solid #ffcc00;">
-                        <h4>${ev.name}</h4>
-                        <p>${ev.desc}</p>
+                document.getElementById("missionsList").innerHTML = db.missions.map(m => `
+                    <div style="background:#252525;padding:12px;border-radius:6px;margin-bottom:8px;border-left:3px solid #4CAF50;">
+                        <b>🎯 ${escapeHTML(m.text)}</b> <span style="color:#ffcc00;float:right;">+${Number(m.reward)} 🪙</span>
                     </div>
-                `).join('');
+                `).join("") || "<p>No hay misiones activas.</p>";
+
+                document.getElementById("eventsContainer").innerHTML = db.events.length
+                    ? db.events.map(ev => `<div style="background:#252525;padding:15px;border-radius:8px;border-left:3px solid #ffcc00;"><h4>${escapeHTML(ev.name)}</h4><p>${escapeHTML(ev.desc)}</p></div>`).join("")
+                    : '<p style="color:#777;">No hay nada por ahora.</p>';
+
+                const profiles = db.profiles || [];
+                document.getElementById("profilesList").innerHTML = profiles.map(u => `
+                    <div class="market-card" style="margin-bottom:10px;">
+                        <h4>${escapeHTML(u.username)}</h4>
+                        <p>Rol: ${escapeHTML(u.role)} · 🪙 ${Number(u.coins) || 0}</p>
+                    </div>
+                `).join("") || "<p>No hay perfiles.</p>";
+
+                document.getElementById("ideasContainer").innerHTML = (db.ideas || []).map(item =>
+                    `<div class="market-card" style="margin-bottom:8px;"><b>${escapeHTML(item.username)}</b><p>${escapeHTML(item.idea)}</p></div>`
+                ).join("");
+            } catch (error) {
+                console.error(error);
+                alert(error.message || "No se pudo cargar la web.");
             }
+        }
+
+        function filterProfiles() {
+            const query = document.getElementById("profileSearch").value.toLowerCase();
+            document.querySelectorAll("#profilesList .market-card").forEach(card => {
+                card.style.display = card.textContent.toLowerCase().includes(query) ? "" : "none";
+            });
         }
 
         function insertEmoji(emoji) {
-            document.getElementById('chatInput').value += emoji;
+            document.getElementById("chatInput").value += emoji;
         }
 
         async function sendChatMessage() {
-            const text = document.getElementById('chatInput').value.trim();
+            const text = document.getElementById("chatInput").value.trim();
             if (!text) return;
-            const res = await fetch('/api/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username: currentUser.username, text })
+            const res = await authFetch("/api/chat", {
+                method: "POST",
+                body: JSON.stringify({ text })
             });
             if (res.ok) {
-                document.getElementById('chatInput').value = '';
-                loadState();
-            } else {
-                const err = await res.json();
-                alert(err.message || 'Error al enviar mensaje');
-            }
+                document.getElementById("chatInput").value = "";
+                await loadState();
+            } else alert(await apiError(res));
         }
 
         async function buyItem(itemId) {
-            const res = await fetch('/api/market/buy', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username: currentUser.username, itemId })
+            const res = await authFetch("/api/market/buy", {
+                method: "POST",
+                body: JSON.stringify({ itemId })
             });
             const data = await res.json();
             if (res.ok && data.success) {
                 currentUser = data.user;
-                localStorage.setItem('currentUser', JSON.stringify(currentUser));
-                document.getElementById('coinsDisplay').innerHTML = `🪙 ${currentUser.coins} Inútil Coins`;
-                alert('¡Compra realizada con éxito!');
-                loadState();
-            } else {
-                alert(data.message || 'Error en la compra');
-            }
+                localStorage.setItem("currentUser", JSON.stringify(currentUser));
+                updateUserInterface();
+                alert("¡Compra realizada con éxito!");
+                await loadState();
+            } else alert(data.message || "Error en la compra.");
         }
 
         async function modifyMoney() {
-            const username = document.getElementById('bankUser').value.trim();
-            const amount = document.getElementById('bankAmount').value;
-            const res = await fetch('/api/banquero/money', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, amount, operatorUsername: currentUser.username })
+            const username = document.getElementById("bankUser").value.trim();
+            const amount = document.getElementById("bankAmount").value;
+            const res = await authFetch("/api/banquero/money", {
+                method: "POST",
+                body: JSON.stringify({ username, amount })
             });
-            if (res.ok) {
-                alert('Saldo actualizado correctamente.');
-                document.getElementById('bankUser').value = '';
-                document.getElementById('bankAmount').value = '';
-            } else {
-                alert('Error al actualizar saldo.');
-            }
+            const data = await res.json();
+            if (res.ok && data.success) {
+                alert("Saldo actualizado correctamente.");
+                document.getElementById("bankUser").value = "";
+                document.getElementById("bankAmount").value = "";
+            } else alert(data.message || "Error al actualizar saldo.");
         }
 
         async function createMarketItem() {
-            const name = document.getElementById('itemTitle').value.trim();
-            const desc = document.getElementById('itemDesc').value.trim();
-            const price = document.getElementById('itemPrice').value;
-            const type = document.getElementById('itemType').value;
-            const res = await fetch('/api/market/item', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, desc, price, type, operatorUsername: currentUser.username })
+            const name = document.getElementById("itemTitle").value.trim();
+            const desc = document.getElementById("itemDesc").value.trim();
+            const price = document.getElementById("itemPrice").value;
+            const type = document.getElementById("itemType").value;
+            const res = await authFetch("/api/market/item", {
+                method: "POST",
+                body: JSON.stringify({ name, desc, price, type })
             });
-            if (res.ok) {
-                alert('Ítem publicado en el mercado.');
-                loadState();
-            }
+            const data = await res.json();
+            if (res.ok && data.success) {
+                alert("Ítem publicado en el mercado.");
+                await loadState();
+            } else alert(data.message || "Error al publicar el artículo.");
         }
 
         async function createAccount() {
-            const username = document.getElementById('newAccUser').value.trim();
-            const password = document.getElementById('newAccPass').value.trim();
-            const role = document.getElementById('newAccRole').value;
-            const res = await fetch('/api/admin/users', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ operatorUsername: currentUser.username, username, password, role })
+            const username = document.getElementById("newAccUser").value.trim();
+            const password = document.getElementById("newAccPass").value;
+            const role = document.getElementById("newAccRole").value;
+            const res = await authFetch("/api/admin/users", {
+                method: "POST",
+                body: JSON.stringify({ username, password, role })
             });
-            if (res.ok) {
-                alert('Cuenta creada con éxito.');
-            } else {
-                alert('Error al crear cuenta.');
-            }
+            const data = await res.json();
+            if (res.ok && data.success) {
+                alert("Cuenta creada con éxito.");
+                document.getElementById("newAccUser").value = "";
+                document.getElementById("newAccPass").value = "";
+                await loadState();
+            } else alert(data.message || "Error al crear cuenta.");
         }
 
         async function uploadEmoji() {
-            const emojiTag = document.getElementById('newEmojiTag').value.trim();
-            const res = await fetch('/api/admin/emojis', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ emojiTag, operatorUsername: currentUser.username })
+            const emojiTag = document.getElementById("newEmojiTag").value.trim();
+            const res = await authFetch("/api/admin/emojis", {
+                method: "POST",
+                body: JSON.stringify({ emojiTag })
             });
-            if (res.ok) {
-                alert('Emoji mensual añadido al chat.');
-                loadState();
-            }
+            const data = await res.json();
+            if (res.ok && data.success) {
+                alert("Emoji mensual añadido al chat.");
+                document.getElementById("newEmojiTag").value = "";
+                await loadState();
+            } else alert(data.message || "No se pudo añadir el emoji.");
         }
 
         async function submitIdea() {
-            const idea = document.getElementById('ideaInput').value.trim();
+            const idea = document.getElementById("ideaInput").value.trim();
             if (!idea) return;
-            await fetch('/api/ideas', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username: currentUser.username, idea })
+            const res = await authFetch("/api/ideas", {
+                method: "POST",
+                body: JSON.stringify({ idea })
             });
-            alert('¡Idea enviada al buzón!');
-            document.getElementById('ideaInput').value = '';
+            const data = await res.json();
+            if (res.ok && data.success) {
+                alert("¡Idea enviada al buzón!");
+                document.getElementById("ideaInput").value = "";
+                await loadState();
+            } else alert(data.message || "No se pudo enviar la idea.");
         }
 
-        function collectKey2() {
-            alert('¡Has encontrado la Llave 2 verde oculta en los perfiles!');
-            localStorage.setItem('key2_collected', 'true');
-            document.getElementById('greenKey').style.display = 'none';
-            fetch('/api/keys/collect-key2', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username: currentUser.username })
-            });
+        async function collectKey2() {
+            const res = await authFetch("/api/keys/collect-key2", { method: "POST" });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                alert("¡Has encontrado la Llave 2 verde oculta en los perfiles!");
+                localStorage.setItem("key2_collected", "true");
+                document.getElementById("greenKey").style.display = "none";
+            } else alert(data.message || "No se pudo recoger la llave.");
         }
 
         async function tryUnlock(lockNum) {
-            if (lockNum === 2 && localStorage.getItem('key2_collected') === 'true') {
-                document.getElementById('lockBtn2').style.background = '#4CAF50';
-                alert('¡Cerradura 2 abierta correctamente con la llave verde!');
-                return;
-            }
-            const res = await fetch('/api/jail/unlock', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ lockNum, username: currentUser.username })
+            const res = await authFetch("/api/jail/unlock", {
+                method: "POST",
+                body: JSON.stringify({ lockNum })
             });
             const data = await res.json();
-            alert(data.message || 'Respuesta de la cerradura.');
-            if (res.ok && lockNum === 1) {
-                document.getElementById('lockBtn1').style.background = '#4CAF50';
+            alert(data.message || "Respuesta de la cerradura.");
+            if (res.ok && data.success) {
+                const button = document.getElementById("lockBtn" + lockNum);
+                if (button) button.style.background = "#4CAF50";
             }
         }
 
-        loadState();
+        initializeHome();
     </script>
 </body>
 </html>
