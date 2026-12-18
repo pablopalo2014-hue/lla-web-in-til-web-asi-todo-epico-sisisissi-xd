@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>La Web Inútil - Login</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -14,11 +15,15 @@
         input:focus { border-color: #ffcc00; outline: none; }
         button { width: 100%; padding: 12px; background: #ffcc00; color: #121212; border: none; border-radius: 6px; font-weight: bold; font-size: 15px; cursor: pointer; transition: background 0.3s; }
         button:hover { background: #e6b800; }
+        button:disabled { opacity: .6; cursor: wait; }
         .links { margin-top: 20px; font-size: 13px; }
         .links a { color: #8ab4f8; text-decoration: none; }
         .links a:hover { text-decoration: underline; }
         .easter-egg { position: fixed; bottom: 15px; left: 15px; font-size: 12px; color: #444; cursor: pointer; user-select: none; transition: color 0.3s; }
         .easter-egg:hover { color: #ffcc00; }
+        #status { margin-top: 14px; min-height: 18px; font-size: 13px; overflow-wrap: anywhere; }
+        .error { color: #ff6565; }
+        .success { color: #65d68a; }
     </style>
 </head>
 <body>
@@ -27,48 +32,65 @@
         <form id="loginForm">
             <div class="input-group">
                 <label for="username">Nombre de usuario</label>
-                <input type="text" id="username" placeholder="Tu usuario del patio" required>
+                <input type="text" id="username" placeholder="Tu usuario del patio" maxlength="24" autocomplete="username" required>
             </div>
             <div class="input-group">
                 <label for="password">Contraseña</label>
-                <input type="password" id="password" placeholder="••••••••" required>
+                <input type="password" id="password" placeholder="••••••••" maxlength="128" autocomplete="current-password" required>
             </div>
-            <button type="submit">Acceder</button>
+            <button type="submit" id="loginButton">Acceder</button>
         </form>
+        <div id="status"></div>
         <div class="links">
             <a href="/code">Entrar con código de un solo uso</a>
         </div>
     </div>
-
     <div class="easter-egg" onclick="getFreeCoins()">🎁 [Easter Egg Inútil]</div>
-
     <script>
-        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        const loginForm = document.getElementById("loginForm");
+        const loginButton = document.getElementById("loginButton");
+        const statusBox = document.getElementById("status");
+
+        loginForm.addEventListener("submit", async (e) => {
             e.preventDefault();
-            const username = document.getElementById('username').value.trim();
-            const password = document.getElementById('password').value.trim();
+            const username = document.getElementById("username").value.trim();
+            const password = document.getElementById("password").value;
+
+            loginButton.disabled = true;
+            loginButton.textContent = "Conectando...";
+            statusBox.textContent = "Conectando con el servidor...";
+            statusBox.className = "";
 
             try {
-                const res = await fetch('/api/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                const res = await fetch("/api/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ username, password })
                 });
-
                 const data = await res.json();
+
                 if (res.ok && data.success) {
-                    localStorage.setItem('currentUser', JSON.stringify(data.user));
-                    window.location.href = '/home';
+                    localStorage.setItem("currentUser", JSON.stringify(data.user));
+                    localStorage.setItem("authToken", data.token);
+                    statusBox.textContent = "¡Bienvenido a La Web Inútil!";
+                    statusBox.className = "success";
+                    window.location.href = "/home";
                 } else {
-                    window.location.href = '/401';
+                    statusBox.textContent = data.message || "Usuario o contraseña incorrectos.";
+                    statusBox.className = "error";
                 }
-            } catch (err) {
-                alert('Error crítico de conexión con el servidor.');
+            } catch (error) {
+                console.error(error);
+                statusBox.textContent = "Error crítico de conexión con el servidor.";
+                statusBox.className = "error";
+            } finally {
+                loginButton.disabled = false;
+                loginButton.textContent = "Acceder";
             }
         });
 
         function getFreeCoins() {
-            alert('¡Felicidades! Has descubierto el secreto público y ganado tus primeras Inútil Coins 🪙');
+            alert("¡Felicidades! Has descubierto el secreto público y ganado tus primeras Inútil Coins 🪙");
         }
     </script>
 </body>
